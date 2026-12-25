@@ -25,7 +25,7 @@ jobs:
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git clone -q --depth 1 -b isabella-voice https://github.com/isaymotion/Personality app || git clone -q --depth 1 https://github.com/isaymotion/Personality app
+          git clone -q --depth 1 https://github.com/isaymotion/Personality app
           git clone -q --depth 1 --filter=blob:none --sparse https://github.com/isaymotion/isabella-voice tools-repo
           git -C tools-repo sparse-checkout set tools/personality
           git clone -q --depth 1 --filter=blob:none --sparse "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}" clips
