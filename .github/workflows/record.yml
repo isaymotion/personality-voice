@@ -1,0 +1,40 @@
+name: Record clips
+# Records Isabella clips for the Personality app on GitHub's computers, one job per chapter. Sections that are already recorded are skipped.
+# Runs when this file changes, or from the Actions tab (Run workflow; leave the box empty for every chapter, or type e.g. ["ch5","ch12"]).
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/record.yml']
+  workflow_dispatch:
+    inputs:
+      chapters: { description: 'Chapters, e.g. ["ch5"]', required: false, default: '' }
+permissions:
+  contents: write
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 19
+      matrix:
+        chapter: ${{ fromJSON(inputs.chapters || '["ch11","ch9","ch10","ch12","ch8","ch15","ch18","ch16","ch7","ch4","ch17","ch5","ch14","ch13","ch19","ch6","ch3","ch2","ch1"]') }}
+    steps:
+      - name: Get the app, the tools and this repo
+        env: { TOKEN: '${{ github.token }}' }
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git clone -q --depth 1 -b isabella-voice https://github.com/isaymotion/Personality app || git clone -q --depth 1 https://github.com/isaymotion/Personality app
+          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/isaymotion/isabella-voice tools-repo
+          git -C tools-repo sparse-checkout set tools/personality
+          git clone -q --depth 1 --filter=blob:none --sparse "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}" clips
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Install the voice
+        run: |
+          pip install -q kokoro-onnx==0.6.1 onnxruntime==1.29.0 espeakng-loader==0.2.4 soundfile playwright
+          which ffmpeg || (sudo apt-get update -q && sudo apt-get install -yq ffmpeg)
+          for f in kokoro-v1.0.onnx voices-v1.0.bin; do curl -sSfL --retry 5 -o $f https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f; done
+      - name: Record and publish
+        run: python tools-repo/tools/personality/record_ci.py ${{ matrix.chapter }} app clips kokoro-v1.0.onnx voices-v1.0.bin
