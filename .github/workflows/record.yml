@@ -33,7 +33,7 @@ jobs:
         with: { python-version: '3.12' }
       - name: Install the voice
         run: |
-          pip install -q kokoro-onnx==0.6.1 onnxruntime==1.29.0 espeakng-loader==0.2.4 soundfile playwright
+          pip install -q kokoro-onnx==0.6.1 onnxruntime==1.29.0 espeakng-loader==0.2.4 soundfile playwright && playwright install --with-deps chromium-headless-shell
           which ffmpeg || (sudo apt-get update -q && sudo apt-get install -yq ffmpeg)
           for f in kokoro-v1.0.onnx voices-v1.0.bin; do curl -sSfL --retry 5 -o $f https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f; done
       - name: Record and publish
